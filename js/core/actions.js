@@ -111,6 +111,20 @@
     return { ok: true };
   }
 
+  // Gives every department without a budget this month the same figure as the month before.
+  function copyBudgets(state, month) {
+    const before = { type: 'month', value: D.shiftMonth(month, -1) };
+    const missing = state.departments
+      .filter((d) => BT.calc.budgetFor(state, d.id, { type: 'month', value: month }) === null)
+      .map((d) => ({ d, amount: BT.calc.budgetFor(state, d.id, before) }))
+      .filter((x) => x.amount !== null);
+    if (!missing.length) return fail({ form: 'There are no budgets to copy.' });
+    for (const { d, amount } of missing) {
+      setBudget(state, { departmentId: d.id, period: month, amount: M.toDecimal(amount), reason: `Copied from ${D.label(before)}` });
+    }
+    return { ok: true, count: missing.length };
+  }
+
   // ---- Transactions ----
 
   function findDuplicate(state, t) {
@@ -233,8 +247,14 @@
     return { ok: true };
   }
 
+  function setTheme(state, theme) {
+    if (!['light', 'dark', 'system'].includes(theme)) return fail({ theme: 'Choose a theme from the list.' });
+    state.settings.theme = theme;
+    return { ok: true };
+  }
+
   BT.actions = {
-    newId, saveDepartment, deleteDepartment, setBudget, findDuplicate, saveTransaction, deleteTransaction,
-    addCategory, deleteCategory, saveThresholds, saveOrganisation,
+    newId, saveDepartment, deleteDepartment, setBudget, copyBudgets, findDuplicate, saveTransaction, deleteTransaction,
+    addCategory, deleteCategory, saveThresholds, saveOrganisation, setTheme,
   };
 })((globalThis.BT = globalThis.BT || {}));

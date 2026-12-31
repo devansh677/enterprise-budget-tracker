@@ -146,6 +146,23 @@
     return months.length ? months.reduce((a, b) => (b > a ? b : a)) : D.monthOf(today);
   }
 
+  // What an expense would do to its department's budget that month, before it is saved.
+  // When editing, `excludeId` leaves out the old version of the same transaction.
+  function budgetImpact(state, { departmentId, amount, date, excludeId }) {
+    const period = { type: 'month', value: D.monthOf(date) };
+    const budget = budgetFor(state, departmentId, period);
+    const before = sum(transactionsIn(state, period, { departmentId })
+      .filter((t) => t.type === 'expense' && t.id !== excludeId).map((t) => t.amount));
+    const after = before + amount;
+    return {
+      period, budget, before, after,
+      usedBefore: budget === null ? null : percent(before, budget),
+      used: budget === null ? null : percent(after, budget),
+      remaining: budget === null ? null : budget - after,
+      status: status(after, budget, state.settings.thresholds),
+    };
+  }
+
   // True when the months typed in add up to more than the quarter's own budget.
   function monthsExceedQuarter(state, departmentId, quarter) {
     const own = ownBudget(state, departmentId, quarter);
@@ -178,6 +195,6 @@
 
   BT.calc = {
     sum, ownBudget, budgetFor, status, percent, transactionsIn, groupTotals, departmentRows, totals,
-    alerts, series, knownMonths, latestMonth, monthsExceedQuarter, filterTransactions,
+    alerts, budgetImpact, series, knownMonths, latestMonth, monthsExceedQuarter, filterTransactions,
   };
 })((globalThis.BT = globalThis.BT || {}));

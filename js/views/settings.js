@@ -23,8 +23,7 @@
         forms.field('Theme', h('select', { name: 'theme', value: state.settings.theme }, parts.options([['system', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']]))),
       ], 'Save general settings', (input) => forms.run((draft) => {
         const result = actions.saveOrganisation(draft, input);
-        if (result.ok) draft.settings.theme = input.theme;
-        return result;
+        return result.ok ? actions.setTheme(draft, input.theme) : result;
       }, 'Settings saved')));
   }
 
@@ -91,6 +90,10 @@
     });
   }
 
+  function loadSample() {
+    replaceData('Load the sample data?', 'This loads 12 months of made-up records for a demo.', 'Load sample data', BT.sample(), 'Sample data loaded');
+  }
+
   function data() {
     const { store } = BT.app;
     const damaged = store.damagedCopy();
@@ -104,7 +107,7 @@
       h('p', { class: 'error', id: 'restore-error', role: 'alert' }),
       h('h3', {}, 'Start again'),
       h('div', { class: 'button-row' },
-        h('button', { type: 'button', class: 'button', 'data-focus': 'load-sample', onclick: () => replaceData('Load the sample data?', 'This loads 12 months of made-up records for a demo.', 'Load sample data', BT.sample(), 'Sample data loaded') }, 'Load sample data'),
+        h('button', { type: 'button', class: 'button', 'data-focus': 'load-sample', onclick: loadSample }, 'Load sample data'),
         h('button', { type: 'button', class: 'button danger', 'data-focus': 'erase', onclick: () => replaceData('Erase all data?', 'This removes every department, budget and transaction.', 'Erase all data', BT.store.emptyState(), 'All data erased') }, 'Erase all data')));
   }
 
@@ -114,5 +117,5 @@
   }
 
   BT.views.settings = { title: 'Settings', render };
-  BT.settingsActions = { replaceData };
+  BT.settingsActions = { replaceData, loadSample };
 })((globalThis.BT = globalThis.BT || {}));

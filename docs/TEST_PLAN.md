@@ -2,7 +2,7 @@
 
 Tested on 31 December 2026 on macOS with Node 24, Chrome and a Chromium-based browser.
 
-## Automated tests: 31 passed, 0 failed
+## Automated tests: 34 passed, 0 failed
 Run `npm test`.
 
 | File | Covers |
@@ -33,13 +33,19 @@ Run `npm test`.
 | 16 | Open every page with no data | Each says what to do next | Pass |
 | 17 | View every page at 375 and 768 px | No sideways page scrolling | Pass |
 | 18 | Switch to the dark theme | Pages and charts change | Pass |
-| 19 | Load, edit and save 10,000 transactions | Stays responsive | Pass, about 24 ms |
+| 19 | Load, edit and save 10,000 transactions | Stays responsive | Pass, about 24 ms (measured before the redesign) |
+| 20 | Enter an expense that would reach 93.1% | The form shows Critical before saving | Pass |
+| 21 | Choose "Save and add another" | Saved, form stays open, category, department and date kept | Pass |
+| 22 | Select a department on the dashboard | Transactions open, filtered to it and the period | Pass |
+| 23 | Copy last month's budgets | Fills only departments without one | Pass |
+| 24 | Open the tracker with no data | Three setup steps are shown | Pass |
 
 ## Problems found and fixed
 | Problem | Fix |
 |---|---|
 | Table buttons were off screen on phones and tablets | Fewer columns and stacked buttons on small screens |
 | Charts could appear late | They are now drawn as soon as the page is ready |
+| "Expenses" and the year were cut off on phones | These controls now get the full width they need |
 | Pie slices were in a different order on two pages | Both now use department order |
 
 ## Not tested

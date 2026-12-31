@@ -57,12 +57,26 @@
       table && h('details', {}, h('summary', {}, 'Show figures'), table));
   }
 
+  // "Jan" with the year underneath, shown only where the year changes.
+  function shortLabels(rows) {
+    return rows.map((r, i) => {
+      const [name, year] = r.label.split(' ');
+      return i === 0 || !rows[i - 1].label.endsWith(year) ? [name, year] : name;
+    });
+  }
+
   const line = (label, colour, data) => ({
     label, data, borderColor: token(colour), backgroundColor: token(colour), borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: 0,
   });
   const bar = (label, colour, data) => ({
     label, data, backgroundColor: token(colour), borderRadius: 4, maxBarThickness: 28, borderWidth: 1, borderColor: token('--surface'),
   });
+
+  function withTitles(options, titles) {
+    options.plugins.tooltip.callbacks.title = (items) => titles[items[0].dataIndex];
+    options.scales.x.ticks.maxRotation = 0;
+    return options;
+  }
 
   function flowTable(caption, rows) {
     return BT.parts.table(caption, [
@@ -83,10 +97,10 @@
       config: () => ({
         type,
         data: {
-          labels: rows.map((r) => r.label),
+          labels: shortLabels(rows),
           datasets: [make('Income', '--series-1', rows.map((r) => r.income)), make('Expenses', '--series-2', rows.map((r) => r.expense))],
         },
-        options: baseOptions(),
+        options: withTitles(baseOptions(), rows.map((r) => r.label)),
       }),
       table: flowTable(title, rows),
     });
@@ -127,18 +141,24 @@
     });
   }
 
+  // Horizontal bars leave room for full department names.
+  function sideways(options) {
+    const { x, y } = options.scales;
+    return { ...options, indexAxis: 'y', interaction: { mode: 'index', axis: 'y', intersect: false }, scales: { x: y, y: { ...x, ticks: { ...x.ticks, color: token('--ink'), font: { family: token('--font'), size: 14 } } } } };
+  }
+
   function budgetBars(rows, periodLabel) {
     return figure({
       title: `Budget vs actual spending, ${periodLabel}`,
       summary: rows.map((r) => `${r.department.name}: ${money.format(r.expense)} of ${r.budget === null ? 'no budget' : money.format(r.budget)}`).join('; '),
-      height: 300,
+      height: Math.max(300, rows.length * 52 + 60),
       config: () => ({
         type: 'bar',
         data: {
           labels: rows.map((r) => r.department.name),
           datasets: [bar('Budget', '--series-1', rows.map((r) => r.budget ?? 0)), bar('Actual', '--series-2', rows.map((r) => r.expense))],
         },
-        options: baseOptions(),
+        options: sideways(baseOptions()),
       }),
       table: BT.parts.table('Budget vs actual', [
         { label: 'Department', cell: (r) => r.department.name },

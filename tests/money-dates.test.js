@@ -48,3 +48,9 @@ test('dates: finds quarters and crosses year ends', () => {
   assert.equal(dates.previous({ type: 'quarter', value: '2026-Q1' }).value, '2025-Q4');
   assert.equal(dates.label({ type: 'quarter', value: '2026-Q4' }), 'Oct–Dec 2026');
 });
+
+test('dates: gives the first and last day of a period', () => {
+  assert.deepEqual(dates.range({ type: 'month', value: '2028-02' }), { from: '2028-02-01', to: '2028-02-29' });
+  assert.deepEqual(dates.range({ type: 'quarter', value: '2026-Q4' }), { from: '2026-10-01', to: '2026-12-31' });
+  assert.deepEqual(dates.range({ type: 'year', value: '2026' }), { from: '2026-01-01', to: '2026-12-31' });
+});

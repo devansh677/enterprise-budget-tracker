@@ -39,13 +39,16 @@
   const values = (form) => Object.fromEntries(new FormData(form));
 
   // onSubmit(values, form) returns an action result. The dialog closes when it is ok.
-  function openDialog({ title, content, submit, danger = false, onSubmit }) {
+  function openDialog({ title, content, submit, danger = false, onSubmit, another }) {
     const form = h('form', {
       novalidate: true,
       onsubmit: (e) => {
         e.preventDefault();
         const result = onSubmit(values(form), form);
-        if (result.ok) dialog.close();
+        if (result.ok && another && e.submitter?.value === 'another') {
+          showErrors(form, {});
+          another(form);
+        } else if (result.ok) dialog.close();
         else showErrors(form, result.errors);
       },
     },
@@ -53,6 +56,7 @@
     h('p', { class: 'form-error error', role: 'alert' }),
     h('div', { class: 'dialog-actions' },
       h('button', { type: 'button', class: 'button', onclick: () => dialog.close() }, 'Cancel'),
+      another && h('button', { type: 'submit', class: 'button', value: 'another' }, 'Save and add another'),
       h('button', { type: 'submit', class: `button ${danger ? 'danger' : 'primary'}` }, submit)));
 
     const opener = document.activeElement?.dataset?.focus;
@@ -90,6 +94,33 @@
 
     const category = h('select', { name: 'categoryId' });
     const department = h('select', { name: 'departmentId' });
+    const amount = h('input', { name: 'amount', class: 'amount-input', inputmode: 'decimal', autocomplete: 'off', autofocus: true, value: t.amount === null ? '' : money.toDecimal(t.amount) });
+    const date = h('input', { type: 'date', name: 'date', max: D.today(), value: t.date });
+    const impact = h('div', { class: 'impact', role: 'status' });
+    let chosenType = t.type;
+
+    // Shows what the expense would do to the budget while there is still time to change it.
+    const preview = () => {
+      const paise = money.parse(amount.value);
+      if (chosenType !== 'expense' || !paise || !department.value || !D.isValid(date.value)) {
+        impact.replaceChildren();
+        return;
+      }
+      const now = BT.app.state;
+      const result = BT.calc.budgetImpact(now, { departmentId: department.value, amount: paise, date: date.value, excludeId: existing?.id });
+      const name = now.departments.find((d) => d.id === department.value).name;
+      if (result.budget === null) {
+        impact.replaceChildren(h('p', {}, `${name} has no budget for ${D.label(result.period)}.`));
+        return;
+      }
+      impact.replaceChildren(
+        h('div', { class: 'rail-head' }, h('strong', {}, `${name}, ${D.label(result.period)}`), BT.parts.badge(result.status),
+          h('span', { class: 'rail-percent' }, BT.parts.percent(result.used))),
+        BT.parts.rail(result, now.settings.thresholds),
+        h('p', {}, `Was ${BT.parts.percent(result.usedBefore)}. This leaves the department ${result.remaining < 0
+          ? `${money.format(-result.remaining)} over budget.` : `with ${money.format(result.remaining)}.`}`));
+    };
+
     // Categories depend on the type, and only income may belong to the whole organisation.
     const fill = (chosen, categoryId, departmentId) => {
       category.replaceChildren(...options([['', 'Choose a category'],
@@ -98,23 +129,40 @@
         ...state.departments.map((d) => [d.id, d.name])], departmentId));
     };
     fill(t.type, t.categoryId, t.departmentId || '');
+    [department, date].forEach((el) => el.addEventListener('change', preview));
+    amount.addEventListener('input', preview);
+    preview();
+    const saved = h('p', { class: 'saved', role: 'status' });
 
     openDialog({
-      title: existing ? 'Edit transaction' : `Add ${type}`,
+      title: existing ? 'Edit transaction' : 'Add transaction',
       submit: existing ? 'Save changes' : 'Add transaction',
       content: h('div', { class: 'form-grid' },
-        field('Type', h('select', { name: 'type', value: t.type, onchange: (e) => fill(e.target.value, '', department.value) },
-          options([['expense', 'Expense'], ['income', 'Income']]))),
-        field('Date', h('input', { type: 'date', name: 'date', max: D.today(), value: t.date })),
-        h('div', { class: 'wide' }, field('Title', h('input', { name: 'title', maxlength: 100, value: t.title, autocomplete: 'off', autofocus: true }))),
-        field('Amount in ₹', h('input', { name: 'amount', inputmode: 'decimal', autocomplete: 'off', value: t.amount === null ? '' : money.toDecimal(t.amount) })),
+        h('div', { class: 'wide' }, BT.parts.segmented('Type', 'type', [['expense', 'Expense'], ['income', 'Income']], t.type, (type) => {
+          chosenType = type;
+          fill(type, '', department.value);
+          preview();
+        })),
+        h('div', { class: 'wide' }, field('Amount in ₹', amount)),
+        h('div', { class: 'wide' }, field('Title', h('input', { name: 'title', maxlength: 100, value: t.title, autocomplete: 'off' }), 'What it was for, such as "Cloud hosting".')),
         field('Category', category),
-        field('Department', department)),
+        field('Department', department),
+        h('div', { class: 'wide' }, field('Date', date)),
+        h('div', { class: 'wide' }, impact, saved)),
+      // Keeps the type, category, department and date, which are often the same for a stack of bills.
+      another: !existing && ((form) => {
+        saved.textContent = `Saved "${form.elements.title.value.trim()}". Add the next one.`;
+        form.elements.title.value = '';
+        amount.value = '';
+        preview();
+        amount.focus();
+      }),
       onSubmit: (input, form) => {
         const key = JSON.stringify(input);
         const result = BT.app.store.update((draft) =>
           actions.saveTransaction(draft, { ...input, id: existing?.id }, { allowDuplicate: duplicateShownFor === key }));
-        const button = form.querySelector('[type=submit]');
+        const button = form.querySelector('[type=submit].primary');
+        saved.textContent = '';
         if (result.duplicate) {
           duplicateShownFor = key;
           button.textContent = 'Save anyway';

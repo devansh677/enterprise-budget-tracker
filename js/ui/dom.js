@@ -18,6 +18,34 @@
     return el;
   }
 
+  // Line icons, drawn on a 24 by 24 grid. They are decoration: the label says the same thing.
+  const ICONS = {
+    dashboard: 'M4 18a8.5 8.5 0 1 1 16 0M12 17l4-6',
+    transactions: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
+    departments: 'M4 21V4h9v17M13 10h7v11M2.5 21h19M7 8h3M7 12h3M7 16h3',
+    analytics: 'M4 4v16h16M8.5 16v-4M13 16V7M17.5 16v-6',
+    reports: 'M6 3h8l4 4v14H6zM9.5 12h5M9.5 16h5',
+    history: 'M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 3.5v4h4M12 8v4.5l3 1.5',
+    settings: 'M4 7h8M17 7h3M4 17h3M12 17h8M14.5 4.5v5M9.5 14.5v5',
+    theme: 'M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16',
+    edit: 'M4 20l1-4.5L16 4.500l3.500 3.500L8.500 19z',
+    delete: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
+    previous: 'M15 5l-7 7 7 7',
+    next: 'M9 5l7 7-7 7',
+    plus: 'M12 5v14M5 12h14',
+  };
+  function icon(name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.append(path);
+    return svg;
+  }
+
   let toastTimer;
   function toast(message) {
     const el = document.getElementById('toast');
@@ -41,5 +69,5 @@
     download(`${name}-${BT.dates.today()}.csv`, '\ufeff' + csv, 'text/csv;charset=utf-8');
   }
 
-  BT.dom = { h, toast, download, downloadCsv };
+  BT.dom = { h, icon, toast, download, downloadCsv };
 })((globalThis.BT = globalThis.BT || {}));

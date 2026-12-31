@@ -55,6 +55,15 @@
     return period.type === 'all' || bucket(iso, period.type) === period.value;
   }
 
+  // First and last day of a period, for date filters.
+  function range(period) {
+    if (period.type === 'all') return { from: '', to: '' };
+    const months = period.type === 'month' ? [period.value]
+      : period.type === 'quarter' ? monthsInQuarter(period.value) : [`${period.value}-01`, `${period.value}-12`];
+    const last = months[months.length - 1];
+    return { from: `${months[0]}-01`, to: `${last}-${daysInMonth(last)}` };
+  }
+
   function previous(period) {
     if (period.type === 'month') return { type: 'month', value: shiftMonth(period.value, -1) };
     if (period.type === 'quarter') {
@@ -84,6 +93,6 @@
 
   BT.dates = {
     today, isValid, monthOf, yearOf, quarterOf, monthsInQuarter, shiftMonth, monthRange,
-    daysInMonth, bucket, inPeriod, previous, label, formatDate, formatTime,
+    daysInMonth, bucket, inPeriod, range, previous, label, formatDate, formatTime,
   };
 })((globalThis.BT = globalThis.BT || {}));

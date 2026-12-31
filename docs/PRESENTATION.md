@@ -5,14 +5,14 @@
 2. **Solution:** one dashboard for income, expenses and department budgets.
 3. **Architecture:** the diagram in [ARCHITECTURE.md](ARCHITECTURE.md). Logic, storage and pages are separate.
 4. **Three decisions:** money as whole paise, totals calculated and never stored, changes made on a copy.
-5. **Testing:** 31 automated tests and 19 browser scenarios.
+5. **Testing:** 34 automated tests and 24 browser scenarios.
 6. **Limits and next steps:** one browser, no login. Next: an API, a database and roles.
 
 ## Live demo (about 5 minutes)
 Before you start: Settings, **Load sample data**. Check the period says Month, Dec 2026. If you present in January, set the date of new expenses to 31 December 2026, or they will count towards January. From 20 January the sample data moves on a month, so read the month names from the screen.
 
-1. **Dashboard:** Marketing is at 112%. Point out the striped part of its bar.
-2. **Add expense:** save it empty to show the checks. Then add "Server upgrade", 2,00,000, Equipment, Engineering. Engineering moves from 82.0% to 93.1% and becomes Critical.
+1. **Dashboard:** Marketing is at 112%. Point out the striped part of its bar, then select it to show the transactions behind it.
+2. **Add expense:** save it empty to show the checks. Then enter "Server upgrade", 2,00,000, Equipment, Engineering. Before saving, point out the preview: Engineering would go from 82.0% to 93.1% and become Critical. Save it.
 3. Add the same expense again to show the duplicate warning. Cancel.
 4. **Departments and budgets:** raise Engineering's Dec budget to 20,00,000 with a reason. It drops to 83.8%, and the revision is listed.
 5. **Analytics:** pie, bars, and the comparison with last month.

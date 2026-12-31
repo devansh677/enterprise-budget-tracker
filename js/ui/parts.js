@@ -1,7 +1,7 @@
 // Pieces shared by several pages: tables, status badges, budget rails, period picker.
 (function (BT) {
   'use strict';
-  const { h } = BT.dom;
+  const { h, icon } = BT.dom;
   const { money, dates: D } = BT;
 
   const ICONS = { normal: '✓', warning: '!', critical: '!!', exceeded: '×', none: '–' };
@@ -50,9 +50,10 @@
       h('i', { class: 'rail-tick limit', style: { left: at(100) } }));
   }
 
-  function railList(rows, thresholds) {
-    return h('ul', { class: 'rails' }, rows.map((row) => h('li', {},
-      h('div', { class: 'rail-head' }, h('strong', {}, row.department.name), badge(row.status),
+  // Each rail opens the transactions behind it.
+  function railList(rows, thresholds, period) {
+    return h('ul', { class: 'rails' }, rows.map((row) => h('li', {}, transactionsLink({ departmentId: row.department.id, ...D.range(period) }, 'rail-link',
+      h('div', { class: 'rail-head' }, h('strong', {}, row.department.name, icon('next')), badge(row.status),
         h('span', { class: 'rail-percent' }, percent(row.used))),
       rail(row, thresholds),
       h('div', { class: 'rail-foot' },
@@ -61,11 +62,34 @@
           : `${money.format(row.expense)} of ${money.format(row.budget)}`,
         row.remaining !== null && h('span', {}, row.remaining < 0
           ? `${money.format(-row.remaining)} over`
-          : `${money.format(row.remaining)} left`)))));
+          : `${money.format(row.remaining)} left`))))));
+  }
+
+  // A link that opens the Transactions page already filtered.
+  function transactionsLink(filters, className, ...content) {
+    return h('a', { href: '#/transactions', class: className, onclick: () => BT.views.transactions.filterBy(filters) }, content);
+  }
+
+  function iconButton(name, label, props) {
+    return h('button', { type: 'button', class: `icon-button ${name === 'delete' ? 'delete' : ''}`, 'aria-label': label, title: label, ...props }, icon(name));
+  }
+
+  function addButtons() {
+    const add = (type, className) => h('button', {
+      type: 'button', class: `button ${className}`, 'data-focus': `add-${type}`, onclick: () => BT.forms.transaction(null, type),
+    }, icon('plus'), `Add ${type}`);
+    return h('div', { class: 'add-buttons' }, add('income', ''), add('expense', 'primary'));
+  }
+
+  // A small set of choices shown side by side.
+  function segmented(legend, name, list, selected, onChange) {
+    return h('fieldset', { class: 'segmented' }, h('legend', { class: 'visually-hidden' }, legend),
+      list.map(([value, label]) => h('label', {},
+        h('input', { type: 'radio', name, value, checked: value === selected, onchange: () => onChange(value) }), h('span', {}, label))));
   }
 
   function railKey(thresholds) {
-    return h('p', { class: 'hint' }, `Marks on each bar show warning (${thresholds.warning}%), critical (${thresholds.critical}%) and the full budget (100%).`);
+    return h('p', { class: 'hint' }, `Marks show warning (${thresholds.warning}%), critical (${thresholds.critical}%) and the full budget (100%). Select a department to see its transactions.`);
   }
 
   function options(list, selected) {
@@ -92,7 +116,14 @@
       const near = D.bucket(month, type);
       return values.includes(near) ? near : values[0];
     };
+    // Lists run newest first, so the earlier period is the next item.
+    const all = period.type === 'all' ? [] : periodValues(period.type);
+    const step = (name, label, by) => {
+      const value = all[all.indexOf(period.value) + by];
+      return iconButton(name, label, { 'data-focus': `period-${name}`, disabled: !value, onclick: () => onChange({ type: period.type, value }) });
+    };
     return h('div', { class: 'period-picker', role: 'group', 'aria-label': 'Period' },
+      period.type !== 'all' && step('previous', 'Earlier period', 1),
       h('select', {
         'aria-label': 'Period type', 'data-focus': 'period-type', value: period.type,
         onchange: (e) => onChange({ type: e.target.value, value: e.target.value === 'all' ? null : newest(e.target.value) }),
@@ -100,8 +131,9 @@
       period.type !== 'all' && h('select', {
         'aria-label': 'Period', 'data-focus': 'period-value', value: period.value,
         onchange: (e) => onChange({ type: period.type, value: e.target.value }),
-      }, options(periodValues(period.type).map((v) => [v, D.label({ type: period.type, value: v })]))));
+      }, options(all.map((v) => [v, D.label({ type: period.type, value: v })]))),
+      period.type !== 'all' && step('next', 'Later period', -1));
   }
 
-  BT.parts = { badge, amount, percent, pageHeader, empty, table, rail, railList, railKey, options, periodValues, periodPicker };
+  BT.parts = { badge, amount, percent, pageHeader, empty, table, rail, railList, railKey, transactionsLink, iconButton, addButtons, segmented, options, periodValues, periodPicker };
 })((globalThis.BT = globalThis.BT || {}));

@@ -95,3 +95,14 @@ test('settings: a category in use cannot be deleted', () => {
   assert.equal(actions.deleteCategory(state, 'cat_expense_7').ok, true);
   assert.ok(actions.addCategory(state, { name: 'travel', type: 'expense' }).errors.name);
 });
+
+test('budgets: copying last month fills only the gaps', () => {
+  const { state, a, b } = twoDepartments();
+  actions.setBudget(state, { departmentId: a.id, period: '2026-12', amount: '1000.50' });
+  actions.setBudget(state, { departmentId: b.id, period: '2026-Q4', amount: '300' });
+  actions.setBudget(state, { departmentId: a.id, period: '2027-01', amount: '5' });
+  assert.equal(actions.copyBudgets(state, '2027-01').count, 1);
+  assert.equal(BT.calc.ownBudget(state, a.id, '2027-01'), 500);
+  assert.equal(BT.calc.ownBudget(state, b.id, '2027-01'), 10000);
+  assert.equal(actions.copyBudgets(state, '2027-01').ok, false);
+});

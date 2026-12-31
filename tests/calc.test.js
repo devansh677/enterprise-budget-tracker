@@ -99,3 +99,14 @@ test('sample data: never contains future dates, on any day of the year', () => {
     assert.equal(BT.store.check(state).dropped, 0, today);
   }
 });
+
+test('budget impact: shows the level an expense would reach before saving', () => {
+  const { state, a, spend } = twoDepartments();
+  actions.setBudget(state, { departmentId: a.id, period: '2026-12', amount: '1000' });
+  const { record } = spend(a.id, '800', '2026-12-05');
+  const preview = (extra) => calc.budgetImpact(state, { departmentId: a.id, amount: 15000, date: '2026-12-20', ...extra });
+  assert.deepEqual([preview().usedBefore, preview().used, preview().status, preview().remaining], [80, 95, 'critical', 5000]);
+  assert.equal(preview({ excludeId: record.id }).used, 15);
+  assert.equal(preview({ date: '2026-11-20' }).status, 'none');
+  assert.equal(state.transactions.length, 1);
+});

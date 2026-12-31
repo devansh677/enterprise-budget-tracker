@@ -1,7 +1,7 @@
 // Starts the app: loads the data, shows the right page, and redraws after each change.
 (function (BT) {
   'use strict';
-  const { h } = BT.dom;
+  const { h, icon } = BT.dom;
   const { dates: D } = BT;
 
   let storage = null;
@@ -16,9 +16,11 @@
     ['dashboard', 'Dashboard'], ['transactions', 'Transactions'], ['departments', 'Departments and budgets'],
     ['analytics', 'Analytics'], ['reports', 'Reports'], ['history', 'Change history'], ['settings', 'Settings'],
   ];
+  const TABS = [['dashboard', 'Dashboard'], ['transactions', 'Transactions'], ['departments', 'Budgets'], ['reports', 'Reports']];
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
   const menuButton = document.getElementById('menu-button');
   const nav = document.getElementById('nav');
+  const themeButton = document.getElementById('theme-button');
 
   let period;
   function resetPeriod() {
@@ -34,22 +36,25 @@
   function applyTheme() {
     const { theme } = store.state.settings;
     document.documentElement.dataset.theme = theme === 'system' ? (darkMode.matches ? 'dark' : 'light') : theme;
+    themeButton.replaceChildren(icon('theme'), document.documentElement.dataset.theme === 'dark' ? 'Use light theme' : 'Use dark theme');
   }
 
   // Puts keyboard focus back on the control that was used, after a redraw.
   function restoreFocus(name) {
     const target = name && document.querySelector(`[data-focus="${CSS.escape(name)}"]`);
-    (target || document.querySelector('#view h1'))?.focus({ preventScroll: true });
+    // An arrow button turns off at the last period, so move to the list beside it.
+    const usable = target?.disabled ? target.parentElement.querySelector('select') : target;
+    (usable || document.querySelector('#view h1'))?.focus({ preventScroll: true });
   }
 
-  function notice() {
+  function notice(page) {
     const { state, problem } = store;
     const settings = h('a', { href: '#/settings' }, 'Open settings');
     if (problem === 'unavailable') return h('p', { class: 'message critical' }, 'This browser is not letting the app save data. Changes will not be kept.');
     if (problem === 'damaged') return h('p', { class: 'message critical' }, 'The saved data could not be read, so the app started empty. A copy was kept. ', settings, ' to download it or restore a backup.');
     if (problem === 'repaired') return h('p', { class: 'message warning' }, `${store.dropped} damaged record(s) were left out. A copy of the original data was kept. `, settings, ' to download it.');
-    if (state.settings.sample) {
-      return h('p', { class: 'message' }, 'You are looking at sample data. ',
+    if (state.settings.sample && page === 'dashboard') {
+      return h('p', { class: 'sample-note' }, 'These are sample figures. ',
         h('button', { type: 'button', class: 'link', onclick: () => BT.settingsActions.replaceData('Start with an empty tracker?', 'This removes the sample records.', 'Start empty', BT.store.emptyState(), 'Ready for your own data') }, 'Start with an empty tracker'));
     }
     return '';
@@ -63,8 +68,10 @@
     BT.charts.destroyAll();
     document.title = `${view.title} | Budget Tracker`;
     document.getElementById('organisation').textContent = store.state.settings.organisation;
-    nav.replaceChildren(...PAGES.map(([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === page ? 'page' : null }, label)));
-    document.getElementById('notice').replaceChildren(notice());
+    const link = ([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === page ? 'page' : null }, icon(id), h('span', {}, label));
+    nav.replaceChildren(...PAGES.map(link));
+    document.getElementById('tab-bar').replaceChildren(...TABS.map(link));
+    document.getElementById('notice').replaceChildren(notice(page));
     document.getElementById('view').replaceChildren(...view.render().flat().filter(Boolean));
     BT.charts.drawAll();
     window.scrollTo(0, scroll);
@@ -93,6 +100,10 @@
   darkMode.addEventListener('change', () => render());
   menuButton.addEventListener('click', () => {
     menuButton.setAttribute('aria-expanded', String(menuButton.getAttribute('aria-expanded') !== 'true'));
+  });
+  themeButton.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    store.update((draft) => BT.actions.setTheme(draft, next));
   });
   window.addEventListener('hashchange', () => {
     if (location.hash === '#main') return;
