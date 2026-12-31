@@ -4,6 +4,8 @@ IVB Institute web development capstone, Group 01. Mentor: Yugandhar Surya.
 
 **Team:** Devansh, Srinith, Onkar and Anisha.
 
+**Live app:** https://devansh677.github.io/enterprise-budget-tracker/
+
 A browser app that tracks an organisation's income, expenses and department budgets, and warns before a budget is overrun. It is built with HTML, CSS and vanilla JavaScript only. Data is kept in the browser's LocalStorage.
 
 ![Dashboard](docs/screenshots/dashboard.png)
