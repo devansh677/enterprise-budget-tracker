@@ -1,2 +1,11 @@
 # Project memory
-Planning is done. Next: TASK-001.
+
+## Status
+All tasks are done on the branch `feat/budget-tracker`. The work has not been merged into `main` or uploaded to GitHub.
+
+## Known limits
+- Not tested in Firefox, Safari, on Windows or with a screen reader.
+- PDF export goes through the browser's print window (ADR-004).
+
+## Next step
+The group reviews the app. Then merge into `main`, create the GitHub repository and submit its link.
