@@ -8,4 +8,4 @@
 - [x] **TASK-006** · Settings, themes, backup, recovery, mobile. **Done when:** a backup restores and damaged data does not break the app. (`3541194`)
 - [x] **TASK-007** · Submission documents. **Done when:** every deliverable in section 9 of the brief exists.
 - [x] **TASK-008** · Improve the interface. **Done when:** the dashboard leads with the budget left, the expense form previews its effect, and every page works at 375, 768, 1024 and 1440 px. (`d9f842d`)
-- [x] **TASK-009** · Make it look like a working finance dashboard. **Done when:** the layout follows common finance tools, the sample data looks like real records, and every page works in both themes at 375, 768, 1024 and 1440 px.
+- [x] **TASK-009** · Make it look like a working finance dashboard. **Done when:** the layout follows common finance tools, the sample data looks like real records, and every page works in both themes at 375, 768, 1024 and 1440 px. (`cc05901`)
