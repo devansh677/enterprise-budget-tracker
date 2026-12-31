@@ -10,12 +10,12 @@ A browser app that tracks an organisation's income, expenses and department budg
 1. Download or clone this repository.
 2. Double-click `index.html`.
 
-There is nothing to install and it works offline. The first run opens with 12 months of sample data. Choose **Start with an empty tracker** at the top to use your own.
+There is nothing to install and it works offline. The first run opens with 12 months of sample data. Choose **Start empty** at the top, or **Erase all data** in Settings, to use your own.
 
 ## Use it
 1. **Departments and budgets:** add a department, then choose **Set budget** for a month or quarter. A new month can copy the budgets of the month before.
 2. **Transactions:** add income and expenses. The form shows what an expense will do to the department's budget before you save it. Search, filter, edit, delete, or download them as CSV.
-3. **Dashboard:** see how much budget is left and which departments need attention. Select a department to see its transactions.
+3. **Dashboard:** see how much budget is left, how spending is building up through the month, and which departments need attention. Select a department to see its transactions.
 4. **Analytics:** compare departments, months and quarters.
 5. **Reports:** choose a report and period, then download a CSV or choose **Save as PDF**.
 6. **Change history:** see what was added, edited or deleted, and when.
@@ -53,4 +53,4 @@ No install step is needed. Results are in [docs/TEST_PLAN.md](docs/TEST_PLAN.md)
 - PDF export uses the browser's print window.
 
 ## Credits
-[Chart.js](https://www.chartjs.org/) 4.6.4 (MIT licence) and the Anek Latin typeface (SIL Open Font Licence). Copies of both, with their licences, are in `vendor/`.
+[Chart.js](https://www.chartjs.org/) 4.6.4 (MIT licence). A copy, with its licence, is in `vendor/`.

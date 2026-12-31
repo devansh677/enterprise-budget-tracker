@@ -47,7 +47,7 @@
           : h('section', { class: 'panel' }, h('h2', {}, 'Spending by department'), h('p', { class: 'muted' }, `No expenses recorded for ${D.label(period)}.`)),
         charts.budgetBars(rows, D.label(period))),
       h('section', { class: 'panel' }, h('h2', {}, `Budget utilisation, ${D.label(period)}`),
-        parts.railList(byUse, state.settings.thresholds, period), parts.railKey(state.settings.thresholds)),
+        parts.railList(byUse, period), parts.railKey(state.settings.thresholds)),
       comparison(state, period),
       h('div', { class: 'columns' },
         charts.flow('Monthly income and expenses', calc.series(state, 'month', months)),

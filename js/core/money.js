@@ -24,6 +24,11 @@
     return (paise % 100 === 0 ? whole : exact).format(paise / 100);
   }
 
+  // To the nearest rupee, for headline figures. Tables of records show the exact amount.
+  function rounded(paise) {
+    return format(Math.round(paise / 100) * 100);
+  }
+
   // Short form for chart axes: "₹12.5 L", "₹1.2 Cr".
   function short(paise) {
     const rupees = Math.abs(paise) / 100;
@@ -43,5 +48,5 @@
     return sign + Math.floor(abs / 100) + (rest ? '.' + String(rest).padStart(2, '0') : '');
   }
 
-  BT.money = { MAX_PAISE, parse, format, short, toDecimal };
+  BT.money = { MAX_PAISE, parse, format, rounded, short, toDecimal };
 })((globalThis.BT = globalThis.BT || {}));

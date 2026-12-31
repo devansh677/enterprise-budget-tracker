@@ -146,6 +146,20 @@
     return months.length ? months.reduce((a, b) => (b > a ? b : a)) : D.monthOf(today);
   }
 
+  // Spending added up day by day, beside the same day of the period before.
+  // Days after today have no figure yet.
+  function pace(state, period, today) {
+    const running = (p) => {
+      const byDay = groupTotals(transactionsIn(state, p), (t) => t.date);
+      let total = 0;
+      return D.days(p).map((date) => ({ date, total: (total += byDay.get(date)?.expense || 0) }));
+    };
+    const before = running(D.previous(period));
+    return running(period).map(({ date, total }, i) => ({
+      date, spent: date > today ? null : total, before: before[i] ? before[i].total : null,
+    }));
+  }
+
   // What an expense would do to its department's budget that month, before it is saved.
   // When editing, `excludeId` leaves out the old version of the same transaction.
   function budgetImpact(state, { departmentId, amount, date, excludeId }) {
@@ -195,6 +209,6 @@
 
   BT.calc = {
     sum, ownBudget, budgetFor, status, percent, transactionsIn, groupTotals, departmentRows, totals,
-    alerts, budgetImpact, series, knownMonths, latestMonth, monthsExceedQuarter, filterTransactions,
+    alerts, budgetImpact, pace, series, knownMonths, latestMonth, monthsExceedQuarter, filterTransactions,
   };
 })((globalThis.BT = globalThis.BT || {}));

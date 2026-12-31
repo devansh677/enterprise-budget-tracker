@@ -18,7 +18,7 @@
     const rows = state.changes.filter((c) => !entity || c.entity === entity);
     return [
       parts.pageHeader('Change history'),
-      h('p', { class: 'intro' }, 'Every record added, edited or deleted in this browser. Budget changes are listed under Departments and budgets.'),
+      h('p', { class: 'intro' }, 'Every record added, edited or deleted in this browser. Budget changes are listed under Budgets.'),
       h('section', { class: 'filters', 'aria-label': 'Filters' },
         h('label', {}, 'Show', h('select', { 'data-focus': 'history-entity', value: entity, onchange: (e) => { entity = e.target.value; shown = STEP; BT.app.render('history-entity'); } },
           parts.options([['', 'All changes'], ['Transaction', 'Transactions'], ['Department', 'Departments'], ['Category', 'Categories'], ['Settings', 'Settings']])))),

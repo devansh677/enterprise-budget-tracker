@@ -2,7 +2,7 @@
 
 Tested on 31 December 2026 on macOS with Node 24, Chrome and a Chromium-based browser.
 
-## Automated tests: 34 passed, 0 failed
+## Automated tests: 37 passed, 0 failed
 Run `npm test`.
 
 | File | Covers |
@@ -23,7 +23,7 @@ Run `npm test`.
 | 6 | Search, edit and delete a transaction | List updates, all three changes in the history | Pass |
 | 7 | Add a department with a name already used | Refused with a message | Pass |
 | 8 | Set a quarterly budget of ₹3,00,000 | December shows ₹1,00,000 | Pass |
-| 9 | Delete a department that has 36 transactions | Must choose a new department, none lost | Pass |
+| 9 | Delete a department that has transactions | Must choose a new department, none lost | Pass |
 | 10 | Set the warning level above the critical level | Refused with a message | Pass |
 | 11 | Switch each report type and download its CSV | Matching totals, six files | Pass |
 | 12 | Save a report as PDF | Only the report, readable, in light colours | Pass |
@@ -33,12 +33,14 @@ Run `npm test`.
 | 16 | Open every page with no data | Each says what to do next | Pass |
 | 17 | View every page at 375 and 768 px | No sideways page scrolling | Pass |
 | 18 | Switch to the dark theme | Pages and charts change | Pass |
-| 19 | Load, edit and save 10,000 transactions | Stays responsive | Pass, about 24 ms (measured before the redesign) |
-| 20 | Enter an expense that would reach 93.1% | The form shows Critical before saving | Pass |
+| 19 | Load, edit and save 10,000 transactions | Stays responsive | Pass, about 31 ms to delete, save and redraw the dashboard |
+| 20 | Enter an expense that would reach 92.2% | The form shows Critical before saving | Pass |
 | 21 | Choose "Save and add another" | Saved, form stays open, category, department and date kept | Pass |
 | 22 | Select a department on the dashboard | Transactions open, filtered to it and the period | Pass |
 | 23 | Copy last month's budgets | Fills only departments without one | Pass |
 | 24 | Open the tracker with no data | Three setup steps are shown | Pass |
+| 25 | Search from the top bar | Transactions open with the matching records | Pass |
+| 26 | View the dashboard by month, quarter and year | Key figures and charts change | Pass |
 
 ## Problems found and fixed
 | Problem | Fix |

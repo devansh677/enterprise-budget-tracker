@@ -64,6 +64,13 @@
     return { from: `${months[0]}-01`, to: `${last}-${daysInMonth(last)}` };
   }
 
+  // Every day of a month, quarter or year.
+  function days(period) {
+    const { from, to } = range(period);
+    return monthRange(monthOf(from), monthOf(to))
+      .flatMap((m) => Array.from({ length: daysInMonth(m) }, (_, i) => `${m}-${pad(i + 1)}`));
+  }
+
   function previous(period) {
     if (period.type === 'month') return { type: 'month', value: shiftMonth(period.value, -1) };
     if (period.type === 'quarter') {
@@ -93,6 +100,6 @@
 
   BT.dates = {
     today, isValid, monthOf, yearOf, quarterOf, monthsInQuarter, shiftMonth, monthRange,
-    daysInMonth, bucket, inPeriod, range, previous, label, formatDate, formatTime,
+    daysInMonth, bucket, inPeriod, range, days, daysInMonth, previous, label, formatDate, formatTime,
   };
 })((globalThis.BT = globalThis.BT || {}));

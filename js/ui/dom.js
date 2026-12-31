@@ -33,6 +33,9 @@
     previous: 'M15 5l-7 7 7 7',
     next: 'M9 5l7 7-7 7',
     plus: 'M12 5v14M5 12h14',
+    menu: 'M4 7h16M4 12h16M4 17h16',
+    alert: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4',
+    search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.500 4.500',
   };
   function icon(name) {
     const ns = 'http://www.w3.org/2000/svg';

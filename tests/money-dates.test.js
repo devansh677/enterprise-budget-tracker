@@ -54,3 +54,8 @@ test('dates: gives the first and last day of a period', () => {
   assert.deepEqual(dates.range({ type: 'quarter', value: '2026-Q4' }), { from: '2026-10-01', to: '2026-12-31' });
   assert.deepEqual(dates.range({ type: 'year', value: '2026' }), { from: '2026-01-01', to: '2026-12-31' });
 });
+
+test('money: rounds headline figures to the rupee', () => {
+  assert.equal(money.rounded(118408991), '₹11,84,090');
+  assert.equal(money.rounded(-10272475), '-₹1,02,725');
+});

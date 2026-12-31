@@ -13,7 +13,7 @@
   store.load();
 
   const PAGES = [
-    ['dashboard', 'Dashboard'], ['transactions', 'Transactions'], ['departments', 'Departments and budgets'],
+    ['dashboard', 'Dashboard'], ['transactions', 'Transactions'], ['departments', 'Budgets'],
     ['analytics', 'Analytics'], ['reports', 'Reports'], ['history', 'Change history'], ['settings', 'Settings'],
   ];
   const TABS = [['dashboard', 'Dashboard'], ['transactions', 'Transactions'], ['departments', 'Budgets'], ['reports', 'Reports']];
@@ -36,7 +36,10 @@
   function applyTheme() {
     const { theme } = store.state.settings;
     document.documentElement.dataset.theme = theme === 'system' ? (darkMode.matches ? 'dark' : 'light') : theme;
-    themeButton.replaceChildren(icon('theme'), document.documentElement.dataset.theme === 'dark' ? 'Use light theme' : 'Use dark theme');
+    const label = document.documentElement.dataset.theme === 'dark' ? 'Use light theme' : 'Use dark theme';
+    themeButton.replaceChildren(icon('theme'));
+    themeButton.setAttribute('aria-label', label);
+    themeButton.title = label;
   }
 
   // Puts keyboard focus back on the control that was used, after a redraw.
@@ -47,16 +50,32 @@
     (usable || document.querySelector('#view h1'))?.focus({ preventScroll: true });
   }
 
-  function notice(page) {
+  function startEmpty() {
+    BT.settingsActions.replaceData('Start with an empty tracker?', 'This removes the sample records.', 'Start empty', BT.store.emptyState(), 'Ready for your own data');
+  }
+
+  // Top right: whether this is sample data, and how many departments need attention.
+  function topbarItems() {
+    const { state } = store;
+    const count = BT.calc.alerts(state, period).length;
+    const label = count ? `${count} department${count === 1 ? '' : 's'} need attention in ${D.label(period)}` : `No budget alerts for ${D.label(period)}`;
+    return [
+      state.settings.sample && h('span', { class: 'sample-note' }, h('span', { class: 'hide-small' }, 'Sample data'), h('button', { type: 'button', class: 'link', onclick: startEmpty }, 'Start empty')),
+      h('a', { class: 'icon-button alerts', href: '#/departments', 'aria-label': label, title: label }, icon('alert'), count > 0 && h('span', { class: 'count' }, String(count))),
+    ].filter(Boolean);
+  }
+
+  function workspace(name) {
+    const initials = name.split(/\s+/).map((word) => word[0]).join('').slice(0, 2).toUpperCase();
+    return [h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials), h('span', {}, name)];
+  }
+
+  function notice() {
     const { state, problem } = store;
     const settings = h('a', { href: '#/settings' }, 'Open settings');
     if (problem === 'unavailable') return h('p', { class: 'message critical' }, 'This browser is not letting the app save data. Changes will not be kept.');
     if (problem === 'damaged') return h('p', { class: 'message critical' }, 'The saved data could not be read, so the app started empty. A copy was kept. ', settings, ' to download it or restore a backup.');
     if (problem === 'repaired') return h('p', { class: 'message warning' }, `${store.dropped} damaged record(s) were left out. A copy of the original data was kept. `, settings, ' to download it.');
-    if (state.settings.sample && page === 'dashboard') {
-      return h('p', { class: 'sample-note' }, 'These are sample figures. ',
-        h('button', { type: 'button', class: 'link', onclick: () => BT.settingsActions.replaceData('Start with an empty tracker?', 'This removes the sample records.', 'Start empty', BT.store.emptyState(), 'Ready for your own data') }, 'Start with an empty tracker'));
-    }
     return '';
   }
 
@@ -67,11 +86,12 @@
     applyTheme();
     BT.charts.destroyAll();
     document.title = `${view.title} | Budget Tracker`;
-    document.getElementById('organisation').textContent = store.state.settings.organisation;
-    const link = ([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === page ? 'page' : null }, icon(id), h('span', {}, label));
+    document.getElementById('workspace').replaceChildren(...workspace(store.state.settings.organisation));
+    document.getElementById('topbar-end').replaceChildren(...topbarItems());
+    const link = ([id, label]) => h('a', { href: `#/${id}`, class: id === 'history' ? 'group' : null, 'aria-current': id === page ? 'page' : null }, icon(id), h('span', {}, label));
     nav.replaceChildren(...PAGES.map(link));
     document.getElementById('tab-bar').replaceChildren(...TABS.map(link));
-    document.getElementById('notice').replaceChildren(notice(page));
+    document.getElementById('notice').replaceChildren(notice());
     document.getElementById('view').replaceChildren(...view.render().flat().filter(Boolean));
     BT.charts.drawAll();
     window.scrollTo(0, scroll);
@@ -80,6 +100,7 @@
 
   function closeMenu() {
     menuButton.setAttribute('aria-expanded', 'false');
+    document.getElementById('sidebar').classList.remove('open');
   }
 
   BT.app = {
@@ -98,8 +119,20 @@
 
   store.subscribe(() => render());
   darkMode.addEventListener('change', () => render());
+  menuButton.append(icon('menu'));
+  const searchForm = document.getElementById('search');
+  searchForm.prepend(icon('search'));
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('search-text');
+    BT.views.transactions.filterBy({ search: input.value.trim() });
+    input.value = '';
+    if (currentPage() === 'transactions') render('filter-search');
+    else location.hash = '#/transactions';
+  });
   menuButton.addEventListener('click', () => {
-    menuButton.setAttribute('aria-expanded', String(menuButton.getAttribute('aria-expanded') !== 'true'));
+    const open = document.getElementById('sidebar').classList.toggle('open');
+    menuButton.setAttribute('aria-expanded', String(open));
   });
   themeButton.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

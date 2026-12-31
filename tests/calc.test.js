@@ -110,3 +110,24 @@ test('budget impact: shows the level an expense would reach before saving', () =
   assert.equal(preview({ date: '2026-11-20' }).status, 'none');
   assert.equal(state.transactions.length, 1);
 });
+
+test('pace: adds up spending day by day beside the month before', () => {
+  const { state, a, spend } = twoDepartments();
+  spend(a.id, '100', '2026-12-02');
+  spend(a.id, '50', '2026-12-04');
+  spend(a.id, '70', '2026-11-03');
+  const days = calc.pace(state, { type: 'month', value: '2026-12' }, '2026-12-10');
+  assert.equal(days.length, 31);
+  assert.deepEqual(days.slice(0, 4).map((d) => d.spent), [0, 10000, 10000, 15000]);
+  assert.deepEqual([days[9].spent, days[10].spent], [15000, null]);
+  assert.deepEqual([days[1].before, days[2].before, days[30].before], [0, 7000, null]);
+});
+
+test('sample data: looks like real records', () => {
+  const state = BT.sample('2026-12-31');
+  assert.ok(state.transactions.every((t) => t.amount > 0 && Number.isInteger(t.amount)));
+  const key = (t) => [t.title, t.date, t.amount, t.departmentId].join();
+  assert.equal(new Set(state.transactions.map(key)).size, state.transactions.length);
+  const weekend = state.transactions.filter((t) => [0, 6].includes(new Date(t.date).getUTCDay()));
+  assert.equal(weekend.length, 0);
+});

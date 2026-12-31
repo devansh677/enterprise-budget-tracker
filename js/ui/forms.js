@@ -116,7 +116,7 @@
       impact.replaceChildren(
         h('div', { class: 'rail-head' }, h('strong', {}, `${name}, ${D.label(result.period)}`), BT.parts.badge(result.status),
           h('span', { class: 'rail-percent' }, BT.parts.percent(result.used))),
-        BT.parts.rail(result, now.settings.thresholds),
+        BT.parts.rail(result),
         h('p', {}, `Was ${BT.parts.percent(result.usedBefore)}. This leaves the department ${result.remaining < 0
           ? `${money.format(-result.remaining)} over budget.` : `with ${money.format(result.remaining)}.`}`));
     };

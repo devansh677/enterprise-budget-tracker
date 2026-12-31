@@ -4,11 +4,8 @@
   const { h, icon } = BT.dom;
   const { money, dates: D } = BT;
 
-  const ICONS = { normal: '✓', warning: '!', critical: '!!', exceeded: '×', none: '–' };
-
   function badge(status) {
-    return h('span', { class: `badge ${status}` },
-      h('span', { class: 'badge-icon', 'aria-hidden': 'true' }, ICONS[status]), BT.reports.STATUS_LABEL[status]);
+    return h('span', { class: `badge ${status}` }, BT.reports.STATUS_LABEL[status]);
   }
 
   const amount = (paise, empty = 'Not set') => (paise === null ? h('span', { class: 'muted' }, empty) : money.format(paise));
@@ -37,32 +34,38 @@
         footer && h('tfoot', {}, h('tr', {}, cells('td', footer)))));
   }
 
-  // The budget rail: spending drawn against the alert levels.
-  // The rail runs to 125% so an overrun visibly crosses the 100% line.
-  const RAIL_MAX = 125;
-  function rail(row, thresholds) {
-    const at = (value) => `${(Math.min(value, RAIL_MAX) / RAIL_MAX) * 100}%`;
-    const used = row.used ?? (row.status === 'exceeded' ? RAIL_MAX : 0);
+  // How much of a budget is used. A full red bar means it is overspent.
+  function rail(row) {
+    const used = row.used ?? (row.status === 'exceeded' ? 100 : 0);
     return h('div', { class: `rail ${row.status}`, 'aria-hidden': 'true' },
-      h('div', { class: 'rail-fill', style: { width: at(Math.min(used, 100)) } }),
-      used > 100 && h('div', { class: 'rail-over', style: { left: at(100), width: `calc(${at(used)} - ${at(100)})` } }),
-      [thresholds.warning, thresholds.critical].map((t) => h('i', { class: 'rail-tick', style: { left: at(t) } })),
-      h('i', { class: 'rail-tick limit', style: { left: at(100) } }));
+      h('div', { class: 'rail-fill', style: { width: `${Math.min(used, 100)}%` } }));
+  }
+
+  // The budget table on the dashboard. Each name opens the transactions behind it.
+  function budgetTable(rows, period) {
+    return table(`Department budgets for ${D.label(period)}`, [
+      { label: 'Department', cell: (r) => transactionsLink({ departmentId: r.department.id, ...D.range(period) }, 'name-link', r.department.name) },
+      { label: 'Spent', align: 'right', cell: (r) => money.rounded(r.expense) },
+      { label: 'Budget', align: 'right', class: 'hide-small', cell: (r) => amount(r.budget) },
+      { label: 'Used', class: 'rail-cell', cell: (r) => h('div', { class: 'used' }, rail(r), h('span', {}, percent(r.used))) },
+      { label: 'Remaining', align: 'right', class: 'hide-medium', cell: (r) => (r.remaining === null ? '–' : h('span', { class: r.remaining < 0 ? 'over' : null }, money.rounded(r.remaining))) },
+      { label: 'Status', class: 'hide-small', cell: (r) => badge(r.status) },
+    ], rows);
   }
 
   // Each rail opens the transactions behind it.
-  function railList(rows, thresholds, period) {
+  function railList(rows, period) {
     return h('ul', { class: 'rails' }, rows.map((row) => h('li', {}, transactionsLink({ departmentId: row.department.id, ...D.range(period) }, 'rail-link',
       h('div', { class: 'rail-head' }, h('strong', {}, row.department.name, icon('next')), badge(row.status),
         h('span', { class: 'rail-percent' }, percent(row.used))),
-      rail(row, thresholds),
+      rail(row),
       h('div', { class: 'rail-foot' },
         row.budget === null
-          ? `${money.format(row.expense)} spent, no budget set`
-          : `${money.format(row.expense)} of ${money.format(row.budget)}`,
+          ? `${money.rounded(row.expense)} spent, no budget set`
+          : `${money.rounded(row.expense)} of ${money.rounded(row.budget)}`,
         row.remaining !== null && h('span', {}, row.remaining < 0
-          ? `${money.format(-row.remaining)} over`
-          : `${money.format(row.remaining)} left`))))));
+          ? `${money.rounded(-row.remaining)} over`
+          : `${money.rounded(row.remaining)} left`))))));
   }
 
   // A link that opens the Transactions page already filtered.
@@ -89,7 +92,7 @@
   }
 
   function railKey(thresholds) {
-    return h('p', { class: 'hint' }, `Marks show warning (${thresholds.warning}%), critical (${thresholds.critical}%) and the full budget (100%). Select a department to see its transactions.`);
+    return h('p', { class: 'hint' }, `Warning from ${thresholds.warning}%, critical above ${thresholds.critical}%, exceeded above ${thresholds.exceeded}%. Select a department to see its transactions.`);
   }
 
   function options(list, selected) {
@@ -135,5 +138,5 @@
       period.type !== 'all' && step('next', 'Later period', -1));
   }
 
-  BT.parts = { badge, amount, percent, pageHeader, empty, table, rail, railList, railKey, transactionsLink, iconButton, addButtons, segmented, options, periodValues, periodPicker };
+  BT.parts = { badge, amount, percent, pageHeader, empty, table, rail, budgetTable, railList, railKey, transactionsLink, iconButton, addButtons, segmented, options, periodValues, periodPicker };
 })((globalThis.BT = globalThis.BT || {}));

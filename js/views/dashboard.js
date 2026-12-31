@@ -3,38 +3,30 @@
   const { h } = BT.dom;
   const { money, dates: D, calc, parts, charts, forms } = BT;
 
-  // "9.1% more than Nov 2026"
+  // "+9.1% vs Nov 2026"
   function compare(now, before, period) {
-    if (before <= 0) return '';
+    if (before <= 0) return 'No earlier figure';
     const change = ((now - before) / before) * 100;
-    const than = D.label(D.previous(period));
-    if (Math.abs(change) < 0.05) return `same as ${than}`;
-    return `${Math.abs(change).toFixed(1)}% ${change > 0 ? 'more' : 'less'} than ${than}`;
+    return `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(1)}% vs ${D.label(D.previous(period))}`;
   }
 
-  // The first thing to read: how much budget is left for the whole organisation.
-  function budgetSummary(totals, period, thresholds) {
-    if (totals.budget === null) {
-      return h('div', { class: 'left' }, h('h2', {}, `No budgets set for ${D.label(period)}`),
-        h('p', { class: 'muted' }, 'Set a budget to see how much is left and when to slow down.'),
-        h('a', { class: 'button primary', href: '#/departments' }, 'Set budgets'));
-    }
-    const over = totals.remaining < 0;
-    return h('div', { class: 'left' },
-      h('h2', {}, over ? `Over budget for ${D.label(period)}` : `Budget left for ${D.label(period)}`),
-      h('p', { class: `left-amount ${over ? 'over' : ''}` }, money.format(Math.abs(totals.remaining))),
-      parts.rail({ used: totals.used, status: calc.status(totals.expense, totals.budget, thresholds) }, thresholds),
-      h('p', { class: 'left-foot' }, `${money.format(totals.expense)} spent of ${money.format(totals.budget)}`, h('strong', {}, `${parts.percent(totals.used)} used`)));
+  function keyFigure(label, value, note, extra, over = false) {
+    return h('div', { class: 'key-figure' }, h('dt', {}, label), h('dd', { class: over ? 'over' : null }, value), h('dd', { class: 'note' }, note), extra);
   }
 
-  // Income less expenses, set out like the foot of a ledger page.
-  function ledger(totals, before, period) {
-    const row = (label, value, note, className) => h('div', { class: className || null },
-      h('dt', {}, label), h('dd', {}, value, note && h('span', {}, note)));
-    return h('dl', { class: 'ledger' },
-      row('Income', money.format(totals.income), compare(totals.income, before.income, period)),
-      row('Expenses', money.format(totals.expense), compare(totals.expense, before.expense, period)),
-      row('Net', money.format(totals.net), compare(totals.net, before.net, period), 'net'));
+  // The four figures to read first. The budget comes first: it is why the app exists.
+  function keyFigures(state, period, totals, trend) {
+    const before = calc.totals(state, D.previous(period));
+    const over = totals.remaining !== null && totals.remaining < 0;
+    const status = calc.status(totals.expense, totals.budget, state.settings.thresholds);
+    const spark = (pick) => charts.spark(trend.map(pick));
+    return h('dl', { class: 'key-figures' },
+      totals.budget === null
+        ? keyFigure('Budget remaining', 'Not set', h('a', { href: '#/departments' }, 'Set budgets'))
+        : keyFigure(over ? 'Over budget' : 'Budget remaining', money.rounded(Math.abs(totals.remaining)), `${parts.percent(totals.used)} of ${money.rounded(totals.budget)} used`, parts.rail({ used: totals.used, status }), over),
+      keyFigure('Spent', money.rounded(totals.expense), compare(totals.expense, before.expense, period), spark((m) => m.expense)),
+      keyFigure('Income', money.rounded(totals.income), compare(totals.income, before.income, period), spark((m) => m.income)),
+      keyFigure('Net income', money.rounded(totals.net), compare(totals.net, before.net, period), spark((m) => m.income - m.expense), totals.net < 0));
   }
 
   function firstSteps() {
@@ -46,15 +38,14 @@
         h('button', { type: 'button', class: 'button', 'data-focus': 'load-sample', onclick: () => BT.settingsActions.loadSample() }, 'Explore with sample data')));
   }
 
-  // One sentence that says what needs attention.
-  function headline(alerts, period) {
-    const names = (status) => alerts.filter((r) => r.status === status).map((r) => r.department.name);
-    const list = (items) => new Intl.ListFormat('en-IN').format(items);
-    const over = names('exceeded');
-    const critical = names('critical');
-    if (over.length) return `${list(over)} ${over.length === 1 ? 'is' : 'are'} over budget for ${D.label(period)}.`;
-    if (critical.length) return `${list(critical)} ${critical.length === 1 ? 'is' : 'are'} close to the limit for ${D.label(period)}.`;
-    return `Every department with a budget is within its limits for ${D.label(period)}.`;
+  // Departments past a warning level, worst first.
+  function attention(alerts, period) {
+    const text = (r) => (r.remaining < 0 ? `${money.rounded(-r.remaining)} over budget` : `${money.rounded(r.remaining)} left`);
+    return h('section', { class: 'panel' }, h('h2', {}, 'Needs attention'),
+      alerts.length
+        ? h('ul', { class: 'attention' }, alerts.map((r) => h('li', {}, parts.transactionsLink({ departmentId: r.department.id, ...D.range(period) }, null,
+          h('span', {}, h('strong', {}, r.department.name), h('span', { class: 'sub' }, `${parts.percent(r.used)} used, ${text(r)}`)), parts.badge(r.status)))))
+        : h('p', { class: 'muted' }, `Every department with a budget is within its limits for ${D.label(period)}.`));
   }
 
   function render() {
@@ -69,34 +60,36 @@
     const lastMonth = period.type === 'month' ? period.value
       : period.type === 'quarter' ? D.monthsInQuarter(period.value)[2] : `${period.value}-12`;
     const trend = calc.series(state, 'month', D.monthRange(D.shiftMonth(lastMonth, -11), lastMonth));
-    const recent = calc.filterTransactions(state, {}).slice(0, 6);
-    const names = new Map(state.departments.map((d) => [d.id, d.name]));
+    const recent = calc.filterTransactions(state, {}).slice(0, 8);
+    const departments = new Map(state.departments.map((d) => [d.id, d.name]));
+    const categories = new Map(state.categories.map((c) => [c.id, c.name]));
 
     return [
       header,
-      h('section', { class: 'panel summary', 'aria-label': 'Summary' },
-        budgetSummary(totals, period, state.settings.thresholds),
-        ledger(totals, calc.totals(state, D.previous(period)), period)),
-      h('section', { class: 'panel' },
-        h('h2', {}, 'Department budgets'),
-        h('p', { class: `headline ${alerts.length ? alerts[0].status : 'normal'}` }, headline(alerts, period)),
-        parts.railList(byUse, state.settings.thresholds, period),
-        parts.railKey(state.settings.thresholds)),
-      h('div', { class: 'columns' },
-        charts.flow(`Income and expenses, 12 months to ${D.label({ type: 'month', value: lastMonth })}`, trend),
+      keyFigures(state, period, totals, trend),
+      h('div', { class: 'main-side' },
+        charts.pace(calc.pace(state, period, D.today()), totals.budget, period, D.label(D.previous(period))),
+        attention(alerts, period)),
+      h('div', { class: 'main-side' },
+        h('section', { class: 'panel list' },
+          h('div', { class: 'panel-head' }, h('h2', {}, 'Department budgets'), h('a', { href: '#/departments' }, 'Manage budgets')),
+          parts.budgetTable(byUse, period)),
         totals.expense > 0
-          ? charts.spendingPie(rows, D.label(period))
+          ? charts.spendingPie(rows, D.label(period), true)
           : h('section', { class: 'panel' }, h('h2', {}, 'Spending by department'), h('p', { class: 'muted' }, `No expenses recorded for ${D.label(period)}.`))),
-      h('section', { class: 'panel' },
-        h('div', { class: 'panel-head' }, h('h2', {}, 'Latest transactions'), h('a', { href: '#/transactions' }, 'View all transactions')),
-        recent.length
-          ? parts.table('Latest transactions', [
-            { label: 'Title', cell: (t) => t.title },
-            { label: 'Department', class: 'hide-small', cell: (t) => names.get(t.departmentId) || 'Whole organisation' },
-            { label: 'Date', cell: (t) => D.formatDate(t.date) },
-            { label: 'Amount', align: 'right', cell: (t) => h('span', { class: t.type }, `${t.type === 'income' ? '+' : '−'}${money.format(t.amount)}`) },
-          ], recent)
-          : h('p', { class: 'muted' }, 'Nothing recorded yet. Add income or an expense to begin.')),
+      h('div', { class: 'main-side' },
+        h('section', { class: 'panel list' },
+          h('div', { class: 'panel-head' }, h('h2', {}, 'Latest transactions'), h('a', { href: '#/transactions' }, 'View all')),
+          recent.length
+            ? parts.table('Latest transactions', [
+              { label: 'Title', cell: (t) => t.title },
+              { label: 'Category', class: 'hide-small', cell: (t) => categories.get(t.categoryId) },
+              { label: 'Department', class: 'hide-medium', cell: (t) => departments.get(t.departmentId) || 'Whole organisation' },
+              { label: 'Date', class: 'nowrap', cell: (t) => D.formatDate(t.date) },
+              { label: 'Amount', align: 'right', cell: (t) => h('span', { class: t.type }, `${t.type === 'income' ? '+' : '−'}${money.format(t.amount)}`) },
+            ], recent)
+            : h('p', { class: 'muted' }, 'Nothing recorded yet. Add income or an expense to begin.')),
+        charts.flow('Income and expenses', trend, 'bar')),
     ];
   }
 

@@ -25,7 +25,7 @@ LocalStorage holds roughly 5 MB per site, and each browser has its own copy. One
 - **Full storage:** the change is refused with a message and the old data stays.
 
 ## 6. Performance: large histories?
-Totals are added up in one pass through the transactions, budgets are found through an index, and the table shows 25 rows at a time. With 10,000 transactions, deleting one, saving and redrawing took about 24 ms on our test Mac. The main cost is that each save rewrites the whole data set. IndexedDB, which saves single records, would be the next step.
+Totals are added up in one pass through the transactions, budgets are found through an index, and the table shows 25 rows at a time. With 10,000 transactions, deleting one, saving and redrawing took about 31 ms on our test Mac. The main cost is that each save rewrites the whole data set. IndexedDB, which saves single records, would be the next step.
 
 ## 7. Business continuity: backup and restore?
 Settings downloads everything as one JSON file. A restore checks the file first, shows what it contains and asks before replacing anything. The weakness is that backups are manual. A real system would take automatic backups, store them elsewhere and test restoring them.

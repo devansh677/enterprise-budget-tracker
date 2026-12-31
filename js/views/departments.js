@@ -33,7 +33,7 @@
         { label: 'Budget', align: 'right', class: 'hide-small', cell: (r) => parts.amount(r.budget) },
         { label: 'Spent', align: 'right', class: 'hide-small', cell: (r) => money.format(r.expense) },
         { label: 'Remaining', align: 'right', class: 'hide-medium', cell: (r) => parts.amount(r.remaining, '–') },
-        { label: 'Used', class: 'rail-cell', cell: (r) => [parts.rail(r, state.settings.thresholds), h('span', { class: 'sub' }, parts.percent(r.used)), h('span', { class: 'only-small' }, parts.badge(r.status))] },
+        { label: 'Used', class: 'rail-cell', cell: (r) => [h('div', { class: 'used' }, parts.rail(r), h('span', {}, parts.percent(r.used))), h('span', { class: 'only-small' }, parts.badge(r.status))] },
         { label: 'Status', class: 'hide-small', cell: (r) => parts.badge(r.status) },
         { label: 'Actions', class: 'row-actions', cell: ({ department: d }) => [
           h('button', { type: 'button', class: 'button small', 'data-focus': `budget-${d.id}`, 'aria-label': `Set budget for ${d.name}`, onclick: () => forms.budget(d, period) }, 'Set budget'),

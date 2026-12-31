@@ -7,7 +7,7 @@ flowchart TD
   User([Finance admin]) --> Views
   subgraph Browser
     Views["Pages: js/views<br>Dashboard, Transactions, Departments and budgets,<br>Analytics, Reports, History, Settings"]
-    UI["Shared interface: js/ui<br>forms, tables, charts, budget rails"]
+    UI["Shared interface: js/ui<br>forms, tables, charts, budget bars"]
     App["App: js/app.js<br>navigation, period, redraw"]
     Core["Logic: js/core<br>money, dates, calc, reports, actions"]
     Store["Store: js/core/store.js<br>load, check, save, back up"]
