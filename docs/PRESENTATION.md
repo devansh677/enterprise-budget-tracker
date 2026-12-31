@@ -9,7 +9,7 @@
 6. **Limits and next steps:** one browser, no login. Next: an API, a database and roles.
 
 ## Live demo (about 5 minutes)
-Before you start: Settings, **Load sample data**. Check the period says Month, Dec 2026.
+Before you start: Settings, **Load sample data**. Check the period says Month, Dec 2026. If you present in January, set the date of new expenses to 31 December 2026, or they will count towards January. From 20 January the sample data moves on a month, so read the month names from the screen.
 
 1. **Dashboard:** Marketing is at 112%. Point out the striped part of its bar.
 2. **Add expense:** save it empty to show the checks. Then add "Server upgrade", 2,00,000, Equipment, Engineering. Engineering moves from 82.0% to 93.1% and becomes Critical.
